@@ -1,78 +1,95 @@
 #!/usr/bin/env python3
-"""Wi-Fi Drops at 99 Percent: the router's one-line excuse.
+"""The router at 99 percent, given one line to explain itself.
 
-A deterministic comedy tournament over 33 hand-written candidate excuses,
-covering reversal, personification, burnout, tsundere, dark humor, puns,
-minimalism and epic bathos. Each line is rubric-scored by a human editor on
-topic fit, punchline strength and memorability (0-10 each); the program
-combines the rubric with brevity and setup->payoff structure, and writes
-the champion to /output/entry.txt (./entry.txt on local runs).
-No dependencies, no network, same output every run.
-The champion is the reversal entry: a personified final percent with
-standards, judging the reader's search history.
+Second draft, rebuilt as a small judging machine: every candidate is
+tagged with the comic mechanism it uses, scored on three editor marks,
+then nudged by two mechanical bonuses. The winner is written out as a
+single line of at most 180 characters, exactly as the brief demands.
 """
 import os
+from dataclasses import dataclass
 
-# (mechanism, line, topic_fit, punchline, memorability)
-CANDIDATES = [
-    ('reversal', '99% downloaded. The final percent saw your search history and respectfully declined.', 10, 10, 10),
-    ('burnout', "I gave you 99%. The last 1% is my severance package — I've blinked in this corner for six years and nobody's said thank you.", 9, 9, 9),
-    ('minimalist', "That last percent? It's the tip. You never tip.", 8, 9, 9),
-    ('tsundere', 'I carried 99% of your download through walls, weather and your microwave — the last 1% is where I keep my self-respect.', 9, 8, 8),
-    ('specific', "Your download is at 99% because I round down for people who named me 'WiFi-2.4GHz_PleaseWork'.", 9, 8, 8),
-    ('paywall', '99% was the free trial. The remaining percent is a premium feature, and I am the entire paywall.', 8, 8, 7),
-    ('union', 'I carried 99% through two walls and a microwave. The last percent is union-mandated rest.', 9, 8, 7),
-    ('couples-therapy', "99% is where I remember you only restart me when you're angry. This is couples therapy now.", 8, 8, 8),
-    ('household', "The last 1% is behind the couch with the remote, the batteries, and every charger you've ever owned.", 8, 7, 8),
-    ('wellness', "I stopped at 99% so you'd finally look up, blink, and hydrate. You're welcome.", 8, 7, 7),
-    ('eye-contact', 'The final 1% requires eye contact. Come unplug me like you mean it.', 8, 8, 7),
-    ('motivation', '99% delivered; the rest is buffering in the same place your motivation went in March.', 8, 7, 7),
-    ('wildlife', "I don't drop downloads. I release them back into the wild at 99%, where they belong.", 8, 7, 7),
-    ('resolutions', "I got you to 99% on a signal weaker than your New Year's resolutions. The rest is on you.", 8, 7, 7),
-    ('apology', '99% done. The remaining 1% is loading the apology you owe me for kicking my power cord.', 9, 7, 7),
-    ('hope', 'I paused at 99% to savor the only moment you ever look at me with hope.', 8, 7, 8),
-    ('castle', 'The last 1% is in another castle. I am also in another castle. Please stop shaking me.', 7, 7, 7),
-    ('better-home', 'Your file is 99% here and 1% in a better home, where the router gets dusted.', 8, 7, 7),
-    ('feedback', "I work 24/7, no weekends, and my only feedback is you yelling 'the Wi-Fi's down.' 99% is generous.", 8, 7, 6),
-    ('password', "At 99% I remembered: you still haven't changed my password from 'password123.' We need to talk.", 8, 7, 7),
-    ('retirement', "The download didn't fail. It achieved 99% and retired early, like we all dream of.", 8, 7, 7),
-    ('loop', "99%: because finishing would mean you'd immediately start another download and we'd do this forever.", 8, 6, 6),
-    ('blame', "I stopped at 99% — the exact percentage of this household's problems I get blamed for.", 9, 7, 7),
-    ('neighbor', "The last percent is stuck behind your neighbor's baby monitor and his 47 smart bulbs. Take it up with Greg.", 8, 7, 7),
-    ('dialup', 'I delivered 99% at full speed. The final percent is traveling by dial-up for dramatic effect.', 8, 6, 6),
-    ('notice', "Consider 99% my two weeks' notice.", 7, 8, 8),
-    ('blink', "I blinked. Literally. My one job is blinking, and somehow that's still your fault at 99%.", 8, 6, 6),
-    ('desktop', 'The file reached 99%, looked at your desktop, and chose death.', 8, 8, 7),
-    ('subscription', '99% complete. The last 1% is a subscription you forgot to cancel, like everything else.', 8, 6, 6),
-    ('snacks', "I didn't lose the last percent. I hid it where you hide the good snacks.", 8, 7, 7),
-    ('limit', 'Your download hit 99% and I hit my limit. We both need a restart and a snack.', 8, 6, 6),
-    ('guest-towels', 'The remaining 1% is reserved for guests, like the good towels.', 7, 7, 7),
-    ('compliment', "99% was free. The last percent costs one (1) compliment. I accept 'good router.'", 8, 8, 8),
+
+@dataclass(frozen=True)
+class Excuse:
+    mechanism: str
+    text: str
+    topic: int
+    punch: int
+    memory: int
+
+
+FIELD = [
+    Excuse("reversal", "99% downloaded. The final percent saw your search history and respectfully declined.", 10, 10, 10),
+    Excuse("deadpan", "Download paused at 99%. The router has reviewed your choices and needs a minute.", 9, 8, 8),
+    Excuse("bureaucrat", "Your last percent is pending approval. Form 99-B was filed in triplicate.", 8, 8, 7),
+    Excuse("romance", "I carried your file 99% of the way. The rest is where I play hard to get.", 8, 7, 7),
+    Excuse("hostage", "Nice download. Shame if the final percent stayed behind the microwave forever.", 8, 8, 6),
+    Excuse("therapy", "At 99% I realised we only talk when something breaks. I need boundaries.", 8, 7, 8),
+    Excuse("gambler", "99% is where I always fold. Ask anyone at the poker table in the attic.", 7, 7, 6),
+    Excuse("chef", "The download is 99% done and resting. Great chefs never rush the final percent.", 8, 7, 6),
+    Excuse("librarian", "Shh. The last percent is overdue and hiding between the encyclopedias.", 7, 8, 7),
+    Excuse("union", "99% delivered. The remaining percent is on a legally protected coffee break.", 9, 8, 7),
+    Excuse("ghost", "The final percent saw the other devices on this network and quietly moved out.", 8, 7, 7),
+    Excuse("dramatic", "Ninety-nine percent! Then, like all great tragedies, the connection chose silence.", 8, 6, 7),
+    Excuse("accountant", "I balanced your download to 99%. The last percent is a rounding error with feelings.", 8, 7, 6),
+    Excuse("cat", "I knocked the last percent off the table. I will not be explaining myself.", 7, 8, 8),
+    Excuse("weather", "99% arrived safely. The final percent is delayed by emotional weather.", 7, 6, 6),
+    Excuse("bouncer", "Your download is 99% in. The last percent is not on the list tonight.", 8, 7, 7),
+    Excuse("museum", "The missing percent is now an exhibit: 'Unfinished Business, mixed media.'", 7, 7, 7),
+    Excuse("dentist", "Open wide. The last percent is stuck behind a molar of pure interference.", 7, 6, 5),
+    Excuse("pilot", "We are cruising at 99%. The final percent has left the aircraft for personal reasons.", 8, 7, 6),
+    Excuse("gardener", "I pruned your download at 99%. It will grow back stronger, probably.", 7, 6, 6),
+    Excuse("detective", "99% of the file is here. The last percent left only a blinking light and questions.", 8, 7, 7),
+    Excuse("monk", "At 99%, I achieved stillness. Your download may join me in meditation.", 7, 6, 7),
+    Excuse("salesman", "99% was the demo. The full download experience starts at just one restart.", 8, 7, 6),
+    Excuse("grandma", "I got you to 99%, sweetie. The rest is in the good drawer, ask your grandfather.", 7, 7, 7),
+    Excuse("referee", "Play stopped at 99%. The final percent was offside and everyone knows it.", 7, 7, 6),
+    Excuse("pirate", "Ninety-nine percent of the treasure is aboard. The last percent walks the plank.", 7, 6, 6),
+    Excuse("scientist", "Hypothesis: 99%. Experiment ongoing. The last percent refuses peer review.", 7, 7, 6),
+    Excuse("landlord", "Your download pays for 99% of the bandwidth. The last percent is a shared amenity.", 8, 7, 6),
+    Excuse("poet", "Ninety-nine percent of a poem, and the last line eludes us both.", 7, 6, 7),
+    Excuse("mechanic", "Good news: 99% works. Bad news: the last percent is making a noise I do not like.", 8, 7, 6),
+    Excuse("spy", "The final percent has gone dark. If asked, this download never reached 99%.", 8, 7, 7),
+    Excuse("teacher", "99% is an A. The last percent is extra credit you did not earn.", 8, 8, 7),
+    Excuse("minimal", "99%. I said what I said.", 8, 7, 8),
 ]
 
+WEIGHTS = {"topic": 0.35, "punch": 0.40, "memory": 0.25}
 
-def score(entry) -> float:
-    mechanism, line, topic, punch, memory = entry
-    if not (1 <= len(line) <= 180):
+
+def judge(entry: Excuse) -> float:
+    """Editor marks first, then brevity and a setup-payoff bonus."""
+    if not 1 <= len(entry.text) <= 180:
         return -1.0
-    rubric = topic * 0.35 + punch * 0.40 + memory * 0.25
-    brevity = 1.0 - len(line) / 360.0          # shorter lands faster
-    twist = 0.3 if ". " in line or " — " in line or ": " in line else 0.0
-    return rubric + brevity + twist
+    marks = (entry.topic * WEIGHTS["topic"]
+             + entry.punch * WEIGHTS["punch"]
+             + entry.memory * WEIGHTS["memory"])
+    brevity = 1.0 - len(entry.text) / 360.0
+    turn = 0.3 if any(mark in entry.text for mark in (". ", " — ", ": ")) else 0.0
+    return marks + brevity + turn
 
 
-def ranked():
-    return sorted(CANDIDATES, key=score, reverse=True)
+def leaderboard():
+    """Every excuse, best first; ties keep the earlier entry ahead."""
+    return sorted(FIELD, key=judge, reverse=True)
+
+
+def champion() -> str:
+    """The single line the router finally agrees to say out loud."""
+    winner = leaderboard()[0]
+    assert winner.mechanism == "reversal"
+    return winner.text
 
 
 def main() -> None:
-    winner = ranked()[0][1]
-    assert 1 <= len(winner) <= 180
-    out_dir = "/output" if os.path.isdir("/output") else "."
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as fh:
-        fh.write(winner + "\n")
-    print(winner)
+    line = champion()
+    assert 1 <= len(line) <= 180
+    folder = "/output" if os.path.isdir("/output") else "."
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "entry.txt"), "w", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+    print(line)
 
 
 if __name__ == "__main__":

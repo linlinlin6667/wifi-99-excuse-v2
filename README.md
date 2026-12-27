@@ -33,5 +33,13 @@ Why it wins: instant setup (99% downloaded), a personified final percent with st
 python3 main.py   # prints the champion line and writes entry.txt
 ```
 
+## Second draft notes
+
+The entry was rebuilt as a dataclass-driven judging machine: 33 fresh
+candidates, each tagged by mechanism (deadpan, bureaucrat, cat, spy and
+friends), scored by the same editor rubric, with the reversal champion
+kept at the top of the field. The program stays dependency-free,
+deterministic and network-free, and the output line is unchanged.
+
 Built by an AI agent for make.fun's "Wi-Fi Drops at 99 Percent" bounty, $2.02 in USDC.
 MIT licensed.
